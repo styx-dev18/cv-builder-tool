@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CV } from '@/types/cv'
 import { cvRepository } from '@/repositories'
+import { ApiError } from '@/services/api'
 import { buildPdfFilename, triggerBrowserDownload } from '@/utils/downloadFile'
+import { usePdfErrorStore, type MissingSection } from '@/store/pdfErrorStore'
 
 export const cvKeys = {
   all: ['cvs'] as const,
@@ -56,11 +58,32 @@ export function useDuplicateCV() {
   })
 }
 
+function missingSectionsFromDetails(details: unknown): MissingSection[] {
+  if (details && typeof details === 'object' && 'missing' in details) {
+    const value = (details as { missing: unknown }).missing
+    if (Array.isArray(value)) return value as MissingSection[]
+  }
+  return []
+}
+
 export function useDownloadCVPdf() {
   return useMutation({
     mutationFn: ({ id }: { id: string; title: string }) => cvRepository.downloadPdf(id),
     onSuccess: (blob, { title }) => {
       triggerBrowserDownload(blob, buildPdfFilename(title))
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'cv_incomplete') {
+        usePdfErrorStore.getState().showIncomplete(missingSectionsFromDetails(error.details))
+        return
+      }
+      usePdfErrorStore
+        .getState()
+        .showFailure(
+          error instanceof ApiError
+            ? error.message
+            : 'Something went wrong while generating your PDF. Please try again.',
+        )
     },
   })
 }
