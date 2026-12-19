@@ -18,6 +18,7 @@ interface CVStore {
 
   addItem: (sectionId: string) => void
   removeItem: (sectionId: string, itemId: string) => void
+  setItems: <T extends SectionType>(sectionId: string, items: SectionItemMap[T][]) => void
   updateItem: <T extends SectionType>(
     sectionId: string,
     itemId: string,
@@ -133,6 +134,20 @@ export const useCVStore = create<CVStore>((set) => ({
                 ...section,
                 items: section.items.filter((item) => item.id !== itemId),
               }
+            : section,
+        ),
+      },
+    })),
+
+  // Replaces a section's whole item list: used when an edited section is
+  // saved, so items added, removed or reordered in the draft all land.
+  setItems: (sectionId, items) =>
+    set((state) => ({
+      cv: {
+        ...state.cv,
+        sections: state.cv.sections.map((section): AnyCVSection =>
+          section.id === sectionId
+            ? ({ ...section, items } as AnyCVSection)
             : section,
         ),
       },

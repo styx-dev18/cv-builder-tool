@@ -11,8 +11,7 @@ export function useSectionDraft<T extends SectionType>(
   isEditing: boolean,
   onStopEdit: () => void,
 ) {
-  const updateItem = useCVStore((s) => s.updateItem)
-  const removeItem = useCVStore((s) => s.removeItem)
+  const setItems = useCVStore((s) => s.setItems)
 
   const [draftItems, setDraftItems] = useState<SectionItemMap[T][]>(savedItems)
   const [wasEditing, setWasEditing] = useState(isEditing)
@@ -61,13 +60,10 @@ export function useSectionDraft<T extends SectionType>(
       return
     }
 
-    for (const draftItem of draftItems) {
-      updateItem(sectionId, draftItem.id, draftItem)
-    }
-    const removedIds = savedItems
-      .filter((item) => !draftItems.some((d) => d.id === item.id))
-      .map((item) => item.id)
-    for (const id of removedIds) removeItem(sectionId, id)
+    // Write the whole draft back, not item-by-item updates: an item added
+    // with "Add more" doesn't exist in the store yet, so updating it by id
+    // would silently drop it.
+    setItems(sectionId, draftItems)
     setErrors([])
     onStopEdit()
   }
