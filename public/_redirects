@@ -1,1 +1,6 @@
+# Proxy the Rails API through this site so its refresh-token cookie
+# (SameSite=Strict) is first-party. Must stay above the SPA fallback.
+/api/*    https://cv-resume-builder-api-jk6w.onrender.com/api/:splat   200
+
+# SPA fallback: let React Router handle every other path.
 /*    /index.html   200

@@ -14,8 +14,13 @@ export function useAuthBootstrap() {
     // AuthCallbackPage establishes the session itself from the OAuth
     // redirect's access_token. Rotating the refresh token here at the same
     // time would revoke that access_token before it's used (JTIMatcher
-    // only allows one valid JWT per user at a time).
-    if (location.pathname.startsWith('/auth/callback')) return
+    // only allows one valid JWT per user at a time). Mark this app load as
+    // bootstrapped too, so the navigation away from the callback page doesn't
+    // trigger the refresh either.
+    if (location.pathname.startsWith('/auth/callback')) {
+      bootstrapped.current = true
+      return
+    }
     // Run the validation pass once per app load, not on every navigation -
     // a persisted, still-valid access token already set status optimistically
     // (see authStore's onRehydrateStorage), so re-running per route change
